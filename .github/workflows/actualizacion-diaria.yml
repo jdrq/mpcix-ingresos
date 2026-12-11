@@ -1,0 +1,104 @@
+# Actualización diaria de los archivos de INGRESOS del MEF (Municipalidad Provincial de Chiclayo), en la nube.
+# Descarga -> valida -> pasa a JSON -> sube TODO en un solo commit (GitHub Pages se actualiza solo).
+# Si algo falla, la corrida queda en ROJO y GitHub avisa por correo al dueño del repo.
+#
+# Pasos (cada uno es "todo o nada": si falla, NO toca sus archivos y los demás siguen):
+#   1. xls/        4 archivos principales (fuente, rubro, genérica, ranking)
+#   2. xlsrubro08/ 5 archivos del Rubro 08  ->  3. JSON del Rubro 08
+#   4. xlsrubro09/ 4 archivos del Rubro 09  ->  5. JSON del Rubro 09
+#   6. Publicar    un solo commit con lo que SÍ se actualizó
+#
+# Lo dispara cron-job.org todos los días a las 6:45 a.m. (hora de Lima) llamando a la API
+# de GitHub (workflow_dispatch). No usa "schedule" de GitHub porque se retrasa o se salta corridas.
+# Prueba manual: Actions -> "Actualización diaria MEF ingresos" -> Run workflow
+#   (desmarcar "publicar" para descargar y validar SIN subir nada al repo).
+name: Actualización diaria MEF ingresos
+
+on:
+  workflow_dispatch:
+    inputs:
+      publicar:
+        description: "Subir los archivos al repo (desmarcar para solo probar)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: actualizacion-diaria
+  cancel-in-progress: false
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100       # red de seguridad de todo el job
+    steps:
+      - name: Traer el repositorio
+        uses: actions/checkout@v4
+
+      - name: Instalar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar Playwright y Chromium
+        run: |
+          pip install playwright
+          playwright install --with-deps chromium
+
+      - name: "1/5 Descargar XLS principales"
+        id: principal
+        continue-on-error: true
+        timeout-minutes: 25
+        run: python scripts/descargar_xls_mef_ingresos_chiclayo.py --headless --sin-pausa --nogh
+
+      - name: "2/5 Descargar XLS del Rubro 08"
+        id: rubro08
+        continue-on-error: true
+        timeout-minutes: 35    # si el MEF se cuelga, se corta y se avisa
+        run: python scripts/descargar_rubro08_chiclayo.py --headless --sin-pausa --nogh
+
+      - name: "3/5 Actualizar JSON del Rubro 08"
+        id: json08
+        if: steps.rubro08.outcome == 'success'
+        continue-on-error: true
+        run: python scripts/actualizar_json_rubro08_chiclayo.py --auto --nogh
+
+      - name: "4/5 Descargar XLS del Rubro 09"
+        id: rubro09
+        continue-on-error: true
+        timeout-minutes: 35
+        run: python scripts/descargar_rubro09_chiclayo.py --headless --sin-pausa --nogh
+
+      - name: "5/5 Actualizar JSON del Rubro 09"
+        id: json09
+        if: steps.rubro09.outcome == 'success'
+        continue-on-error: true
+        run: python scripts/actualizar_json_rubro09_chiclayo.py --auto --nogh
+
+      - name: Publicar (un solo commit)
+        if: ${{ !cancelled() && github.event.inputs.publicar != 'false' }}
+        run: python scripts/publicar_nube.py
+
+      - name: Guardar capturas de error
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: capturas-error
+          path: error_*.png
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Resultado final (rojo si algun paso fallo)
+        if: ${{ !cancelled() }}
+        run: |
+          echo "principal=${{ steps.principal.outcome }}  rubro08=${{ steps.rubro08.outcome }}  json08=${{ steps.json08.outcome }}  rubro09=${{ steps.rubro09.outcome }}  json09=${{ steps.json09.outcome }}"
+          fallo=0
+          for r in "${{ steps.principal.outcome }}" "${{ steps.rubro08.outcome }}" "${{ steps.json08.outcome }}" "${{ steps.rubro09.outcome }}" "${{ steps.json09.outcome }}"; do
+            if [ "$r" != "success" ] && [ "$r" != "skipped" ]; then fallo=1; fi
+          done
+          if [ "$fallo" = "1" ]; then
+            echo "::error::Al menos un paso fallo (ver arriba). Lo que si se actualizo ya fue publicado; lo que fallo quedo como estaba."
+            exit 1
+          fi

@@ -9,6 +9,10 @@ y actualiza automáticamente el corte "hasta la fecha" (2026) en
 No usa pandas ni lxml -- parseo con regex sobre el HTML disfrazado de
 XLS, mismo patrón que mpl-ingresos/scripts/actualizar_json_rubro08.py.
 
+MODO AUTOMATICO (nube, sin preguntas): agregar --auto (y --nogh para no tocar Git;
+  la nube publica en el ultimo paso). Todo o nada: si falta un archivo/fila o un valor cae >50%,
+  el JSON NO se toca y el script termina con codigo 1.
+
 MODO DE USO (desde la raíz del repo orad-ingresos-chiclayo):
     python scripts/actualizar_json_rubro08_chiclayo.py
 
@@ -42,6 +46,8 @@ enviados por Juan el 24-ago-2026):
 import re
 import json
 from pathlib import Path
+import sys
+import mef_nube as mef
 import subprocess
 from datetime import datetime
 
@@ -117,57 +123,16 @@ REGLAS = [
 
 
 def git_push_automatico():
-    """
-    Ejecuta git add data/historico_conceptos_rubro08.json -> commit -> push.
-    Si cualquier paso falla, muestra el error y se detiene -- nunca deja
-    el repo a medias ni lanza una excepción que rompa el script.
-    """
-    fecha_hoy = datetime.now().strftime("%d/%m/%Y")
-    mensaje = f"Actualizar corte Rubro 08 - {fecha_hoy}"
-
-    print("\n" + "=" * 60)
-    print("  GIT — Publicando en GitHub Pages")
-    print("=" * 60)
-
-    pasos = [
-        ("git add",    ["git", "add", str(JSON_PATH)]),
-        ("git commit", ["git", "commit", "-m", mensaje]),
-        ("git push",   ["git", "push"]),
-    ]
-
-    for nombre_paso, cmd in pasos:
-        print(f"  → {nombre_paso}...", end=" ", flush=True)
-        resultado = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8")
-
-        if resultado.returncode == 0:
-            print("OK")
-            if nombre_paso == "git commit" and resultado.stdout.strip():
-                print(f"     {resultado.stdout.strip().splitlines()[0]}")
-        else:
-            salida = (resultado.stdout + resultado.stderr)
-            sin_cambios = (
-                "nothing to commit" in salida
-                or "nothing added to commit" in salida
-                or "no changes added to commit" in salida
-            )
-            if nombre_paso == "git commit" and sin_cambios:
-                print("sin cambios (el JSON ya estaba subido, no hay nada nuevo)")
-                return
-            print("FALLÓ")
-            detalle = salida.strip() or "sin detalle"
-            print(f"  [ERROR {nombre_paso}] {detalle}")
-            print("  ⚠ Revisa el error y sube manualmente si hace falta:")
-            print(f'     git add {JSON_PATH.as_posix()}')
-            print(f'     git commit -m "{mensaje}"')
-            print("     git push")
-            return
-
-    print(f"\n  ✅ GitHub Pages actualizado — commit: \"{mensaje}\"")
+    """Publica SOLO el JSON (add -> commit -> push; en la nube con pull --rebase si hace falta)."""
+    mensaje = f"Actualizar corte Rubro 08 - {mef.ahora():%d/%m/%Y}"
+    return mef.git_publicar([JSON_PATH], mensaje)
 
 
 def main():
     if not JSON_PATH.exists():
         print(f"❌ No se encontró {JSON_PATH.resolve()}")
+        if mef.leer_opciones().auto:
+            sys.exit(1)
         print("   Ejecuta este script desde la raíz del repo orad-ingresos-chiclayo.")
         return
 
@@ -181,6 +146,7 @@ def main():
 
     cambios = {}
     faltantes = []
+    no_encontrados = []
 
     for archivo, reglas in REGLAS:
         ruta = CARPETA_RUBRO08 / archivo
@@ -195,6 +161,7 @@ def main():
             valor_nuevo = buscar_fila(filas, patron_exacto, contiene)
             if valor_nuevo is None:
                 print(f"   ⚠️  No se encontró la fila esperada para {concepto} — se omite.")
+                no_encontrados.append(concepto)
                 continue
             valor_viejo = data.get(concepto, {}).get(CAMPO_CORTE, {}).get("2026")
             label = data.get(concepto, {}).get("label", concepto)
@@ -204,18 +171,53 @@ def main():
                   f"   {label:45s} (sin valor previo) {flecha} S/ {valor_nuevo:>12,}")
             cambios[concepto] = valor_nuevo
 
+    opts = mef.leer_opciones()
+
     if not cambios:
         print("\nNo hay cambios para aplicar.")
+        if opts.auto:
+            sys.exit(1)   # en modo automatico "ninguna regla encontro nada" es un error, no un exito
         return
 
-    print("\n" + "=" * 60)
-    if faltantes:
-        print(f"  ⚠️  {len(faltantes)} archivo(s) no encontrados: {', '.join(faltantes)}")
-        print("     Esos conceptos NO se actualizarán.")
-    resp = input(f"\n¿Aplicar estos {len(cambios)} cambios a {JSON_PATH}? [s/N]: ").strip().lower()
-    if resp != "s":
-        print("Cancelado. No se modificó el JSON.")
-        return
+    if opts.auto:
+        # MODO AUTOMATICO (nube): todo o nada. Si falta un archivo o una fila, o un valor se ve
+        # absurdo, NO se toca el JSON y la corrida queda en rojo.
+        problemas = []
+        if faltantes:
+            problemas.append(f"archivos no encontrados: {', '.join(faltantes)}")
+        if no_encontrados:
+            problemas.append(f"filas no encontradas: {', '.join(no_encontrados)}")
+        for concepto, valor in cambios.items():
+            if concepto not in data or "anual" not in data[concepto]:
+                problemas.append(f"{concepto} no existe en {JSON_PATH.name}")
+                continue
+            viejo = data[concepto].get(CAMPO_CORTE, {}).get("2026")
+            if viejo and valor < viejo * 0.5:
+                problemas.append(f"{concepto}: {viejo:,} -> {valor:,} (cae mas de 50%, ¿archivo equivocado?)")
+        if problemas:
+            print("\n" + "=" * 60)
+            print("  ⛔ JSON NO MODIFICADO (modo automatico)")
+            for p in problemas:
+                print(f"   - {p}")
+            print("=" * 60)
+            sys.exit(1)
+
+        distintos = {c: v for c, v in cambios.items()
+                     if data[c]["anual"].get("2026") != v or data[c].get(CAMPO_CORTE, {}).get("2026") != v}
+        if not distintos:
+            print("\n  = Sin cambios: los valores del JSON ya coinciden con los XLS. No se escribe nada.")
+            return
+        cambios = distintos
+        resp = "s"
+    else:
+        print("\n" + "=" * 60)
+        if faltantes:
+            print(f"  ⚠️  {len(faltantes)} archivo(s) no encontrados: {', '.join(faltantes)}")
+            print("     Esos conceptos NO se actualizarán.")
+        resp = input(f"\n¿Aplicar estos {len(cambios)} cambios a {JSON_PATH}? [s/N]: ").strip().lower()
+        if resp != "s":
+            print("Cancelado. No se modificó el JSON.")
+            return
 
     for concepto, valor in cambios.items():
         data[concepto]["anual"]["2026"] = valor
@@ -224,7 +226,11 @@ def main():
     JSON_PATH.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"\n✅ {JSON_PATH} actualizado con {len(cambios)} concepto(s).")
 
-    git_push_automatico()
+    if opts.nogh:
+        print("Push omitido por --nogh.")
+        return
+    if not git_push_automatico():
+        sys.exit(1)
 
 
 if __name__ == "__main__":
