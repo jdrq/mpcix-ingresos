@@ -143,7 +143,7 @@ body
 </style><body>
 	<table id="hd">
 		<tr>
-			<td colspan="4"><div class='title'><img src='../Images/Transparencia.gif' alt='' height='40' /><br /><br />Consulta Amigable de Ingresos</div><div class='subtitle'>Presupuesto y Ejecución de Ingresos</div><br /><div class='fecha'>Fecha de la Consulta: 15-diciembre-2026</div><br /><b>Año de Ejecución: <span class='value'>2026</span><br /></td>
+			<td colspan="4"><div class='title'><img src='../Images/Transparencia.gif' alt='' height='40' /><br /><br />Consulta Amigable de Ingresos</div><div class='subtitle'>Presupuesto y Ejecución de Ingresos</div><br /><div class='fecha'>Fecha de la Consulta: 16-diciembre-2026</div><br /><b>Año de Ejecución: <span class='value'>2026</span><br /></td>
 		</tr>
 	</table>
 	
@@ -159,10 +159,10 @@ body
                             86,322,078,932
                         </td>
                         <td align="right" style="width: 100px; white-space: nowrap">
-                            127,556,598,026
+                            127,774,404,610
                         </td>
                         <td align="right" style="width: 100px; white-space: nowrap">
-                            123,886,297,276
+                            126,584,867,442
                         </td>
                     </tr>
                 
@@ -176,10 +176,10 @@ body
                             30,394,734,607
                         </td>
                         <td align="right" style="width: 100px; white-space: nowrap">
-                            53,631,559,551
+                            53,742,505,613
                         </td>
                         <td align="right" style="width: 100px; white-space: nowrap">
-                            50,274,662,660
+                            50,552,320,290
                         </td>
                     </tr>
                 
@@ -193,10 +193,10 @@ body
                             30,394,734,607
                         </td>
                         <td align="right" style="width: 100px; white-space: nowrap">
-                            53,626,433,684
+                            53,737,379,746
                         </td>
                         <td align="right" style="width: 100px; white-space: nowrap">
-                            50,268,720,909
+                            50,546,378,538
                         </td>
                     </tr>
                 
@@ -210,10 +210,10 @@ body
                             657,942,261
                         </td>
                         <td align="right" style="width: 100px; white-space: nowrap">
-                            1,023,358,651
+                            1,024,597,009
                         </td>
                         <td align="right" style="width: 100px; white-space: nowrap">
-                            926,149,673
+                            930,279,840
                         </td>
                     </tr>
                 
@@ -239,7 +239,7 @@ body
                                     193,390,746
                                 </td>
                                 <td style="white-space: nowrap; width: 100px">
-                                    177,948,739
+                                    179,403,398
                                 </td>
                             </tr>
                         
@@ -257,7 +257,7 @@ body
                                     8,031,280
                                 </td>
                                 <td>
-                                    7,467,160
+                                    7,928,496
                                 </td>
                             </tr>
                         
@@ -311,7 +311,7 @@ body
                                     84,181,765
                                 </td>
                                 <td>
-                                    78,905,150
+                                    78,949,150
                                 </td>
                             </tr>
                         
@@ -329,7 +329,7 @@ body
                                     42,946,790
                                 </td>
                                 <td>
-                                    30,843,338
+                                    30,925,237
                                 </td>
                             </tr>
                         
@@ -401,7 +401,7 @@ body
                                     17,914,461
                                 </td>
                                 <td>
-                                    17,326,347
+                                    17,329,144
                                 </td>
                             </tr>
                         
@@ -434,10 +434,10 @@ body
                                     25,649,206
                                 </td>
                                 <td>
-                                    40,638,763
+                                    40,770,346
                                 </td>
                                 <td>
-                                    37,743,673
+                                    38,526,549
                                 </td>
                             </tr>
                         
@@ -452,7 +452,7 @@ body
                                     4,613,198
                                 </td>
                                 <td>
-                                    7,271,159
+                                    7,318,159
                                 </td>
                                 <td>
                                     6,741,535
@@ -506,7 +506,7 @@ body
                                     3,368,405
                                 </td>
                                 <td>
-                                    9,708,959
+                                    9,786,099
                                 </td>
                                 <td>
                                     9,900,630
@@ -527,7 +527,7 @@ body
                                     21,207,604
                                 </td>
                                 <td>
-                                    20,760,451
+                                    20,764,607
                                 </td>
                             </tr>
                         
@@ -545,7 +545,7 @@ body
                                     8,017,415
                                 </td>
                                 <td>
-                                    8,023,266
+                                    8,031,464
                                 </td>
                             </tr>
                         
@@ -560,7 +560,7 @@ body
                                     2,162,093
                                 </td>
                                 <td>
-                                    6,666,753
+                                    6,696,575
                                 </td>
                                 <td>
                                     5,875,380
@@ -596,10 +596,10 @@ body
                                     23,842,987
                                 </td>
                                 <td>
-                                    47,194,620
+                                    47,721,702
                                 </td>
                                 <td>
-                                    43,315,470
+                                    43,341,407
                                 </td>
                             </tr>
                         
@@ -635,7 +635,7 @@ body
                                     13,994,021
                                 </td>
                                 <td>
-                                    12,292,780
+                                    12,287,095
                                 </td>
                             </tr>
                         
@@ -689,7 +689,7 @@ body
                                     9,339,007
                                 </td>
                                 <td>
-                                    8,114,290
+                                    8,115,901
                                 </td>
                             </tr>
                         
@@ -707,7 +707,7 @@ body
                                     133,541,273
                                 </td>
                                 <td>
-                                    120,217,752
+                                    121,436,336
                                 </td>
                             </tr>
                         
@@ -743,7 +743,7 @@ body
                                     21,863,028
                                 </td>
                                 <td>
-                                    20,973,676
+                                    20,983,793
                                 </td>
                             </tr>
                         
@@ -758,10 +758,10 @@ body
                                     13,562,672
                                 </td>
                                 <td>
-                                    17,382,138
+                                    17,852,924
                                 </td>
                                 <td>
-                                    15,559,394
+                                    15,570,337
                                 </td>
                             </tr>
                         
@@ -815,7 +815,7 @@ body
                                     26,980,262
                                 </td>
                                 <td>
-                                    25,237,460
+                                    25,243,139
                                 </td>
                             </tr>
                         
@@ -830,10 +830,10 @@ body
                                     31,464,716
                                 </td>
                                 <td>
-                                    61,248,770
+                                    61,203,715
                                 </td>
                                 <td>
-                                    60,750,201
+                                    60,773,260
                                 </td>
                             </tr>
                         
